@@ -3,11 +3,7 @@
   "WorkspaceRootPath": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\",
   "Documents": [
     {
-      "AbsoluteMoniker": "D:0:0:{A42ACD65-0E1B-4FD9-86F2-41F086266A15}|Uart Assist\\Uart Assist.csproj|c:\\users\\mt\\desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\uart assist\\uart assist\\uart assist\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
-      "RelativeMoniker": "D:0:0:{A42ACD65-0E1B-4FD9-86F2-41F086266A15}|Uart Assist\\Uart Assist.csproj|solutionrelative:uart assist\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
-    },
-    {
-      "AbsoluteMoniker": "D:0:0:{A42ACD65-0E1B-4FD9-86F2-41F086266A15}|Uart Assist\\Uart Assist.csproj|C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\uart assist\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
+      "AbsoluteMoniker": "D:0:0:{A42ACD65-0E1B-4FD9-86F2-41F086266A15}|Uart Assist\\Uart Assist.csproj|c:\\users\\mt\\desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\uart assist\\uart assist\\uart assist\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{A42ACD65-0E1B-4FD9-86F2-41F086266A15}|Uart Assist\\Uart Assist.csproj|solutionrelative:uart assist\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
     },
     {
@@ -17,6 +13,14 @@
     {
       "AbsoluteMoniker": "D:0:0:{A42ACD65-0E1B-4FD9-86F2-41F086266A15}|Uart Assist\\Uart Assist.csproj|C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\uart assist\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}",
       "RelativeMoniker": "D:0:0:{A42ACD65-0E1B-4FD9-86F2-41F086266A15}|Uart Assist\\Uart Assist.csproj|solutionrelative:uart assist\\program.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A42ACD65-0E1B-4FD9-86F2-41F086266A15}|Uart Assist\\Uart Assist.csproj|C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\uart assist\\form1.resx||{81828910-B8B3-4D2B-99A3-067027C180C1}",
+      "RelativeMoniker": "D:0:0:{A42ACD65-0E1B-4FD9-86F2-41F086266A15}|Uart Assist\\Uart Assist.csproj|solutionrelative:uart assist\\form1.resx||{81828910-B8B3-4D2B-99A3-067027C180C1}"
+    },
+    {
+      "AbsoluteMoniker": "D:0:0:{A42ACD65-0E1B-4FD9-86F2-41F086266A15}|Uart Assist\\Uart Assist.csproj|C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\uart assist\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form",
+      "RelativeMoniker": "D:0:0:{A42ACD65-0E1B-4FD9-86F2-41F086266A15}|Uart Assist\\Uart Assist.csproj|solutionrelative:uart assist\\form1.cs||{A6C744A8-0E4A-4FC6-886A-064283054674}|Form"
     }
   ],
   "DocumentGroupContainers": [
@@ -26,7 +30,7 @@
       "DocumentGroups": [
         {
           "DockedWidth": 200,
-          "SelectedChildIndex": 7,
+          "SelectedChildIndex": 8,
           "Children": [
             {
               "$type": "Bookmark",
@@ -46,53 +50,66 @@
             },
             {
               "$type": "Document",
-              "DocumentIndex": 3,
-              "Title": "Program.cs",
-              "DocumentMoniker": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Program.cs",
-              "RelativeDocumentMoniker": "Uart Assist\\Program.cs",
-              "ToolTip": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Program.cs",
-              "RelativeToolTip": "Uart Assist\\Program.cs",
-              "ViewState": "AgIAAAAAAAAAAAAAAAAAAA8AAAAaAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-09-05T05:29:44.97Z"
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 1,
-              "Title": "Form1.cs",
-              "DocumentMoniker": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Form1.cs",
-              "RelativeDocumentMoniker": "Uart Assist\\Form1.cs",
-              "ToolTip": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Form1.cs",
-              "RelativeToolTip": "Uart Assist\\Form1.cs",
-              "ViewState": "AgIAAKQAAAAAAAAAAAAcwMcAAAAiAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-09-05T05:28:55.455Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 2,
-              "Title": "Form1.Designer.cs",
-              "DocumentMoniker": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Form1.Designer.cs",
-              "RelativeDocumentMoniker": "Uart Assist\\Form1.Designer.cs",
-              "ToolTip": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Form1.Designer.cs",
-              "RelativeToolTip": "Uart Assist\\Form1.Designer.cs",
-              "ViewState": "AgIAACkAAAAAAAAAAADgv6QAAABOAAAAAAAAAA==",
-              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-09-05T05:18:17.984Z",
-              "EditorCaption": ""
-            },
-            {
-              "$type": "Document",
-              "DocumentIndex": 0,
+              "DocumentIndex": 4,
               "Title": "Form1.cs [\u8BBE\u8BA1]",
               "DocumentMoniker": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Form1.cs",
               "RelativeDocumentMoniker": "Uart Assist\\Form1.cs",
               "ToolTip": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Form1.cs [\u8BBE\u8BA1]",
               "RelativeToolTip": "Uart Assist\\Form1.cs [\u8BBE\u8BA1]",
               "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
-              "WhenOpened": "2025-09-05T05:08:12.327Z",
+              "WhenOpened": "2025-09-08T08:29:59.462Z",
               "EditorCaption": " [\u8BBE\u8BA1]"
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 2,
+              "Title": "Program.cs",
+              "DocumentMoniker": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Program.cs",
+              "RelativeDocumentMoniker": "Uart Assist\\Program.cs",
+              "ToolTip": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Program.cs",
+              "RelativeToolTip": "Uart Assist\\Program.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAADwvxcAAAAAAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-09-08T08:04:00.81Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 3,
+              "Title": "Form1.resx",
+              "DocumentMoniker": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Form1.resx",
+              "RelativeDocumentMoniker": "Uart Assist\\Form1.resx",
+              "ToolTip": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Form1.resx",
+              "RelativeToolTip": "Uart Assist\\Form1.resx",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.001005|",
+              "WhenOpened": "2025-09-08T08:03:59.311Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 1,
+              "Title": "Form1.Designer.cs",
+              "DocumentMoniker": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Form1.Designer.cs",
+              "RelativeDocumentMoniker": "Uart Assist\\Form1.Designer.cs",
+              "ToolTip": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Form1.Designer.cs",
+              "RelativeToolTip": "Uart Assist\\Form1.Designer.cs",
+              "ViewState": "AgIAAAAAAAAAAAAAAAAAABkAAAAPAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-09-08T07:52:40.765Z",
+              "EditorCaption": ""
+            },
+            {
+              "$type": "Document",
+              "DocumentIndex": 0,
+              "Title": "Form1.cs",
+              "DocumentMoniker": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Form1.cs",
+              "RelativeDocumentMoniker": "Uart Assist\\Form1.cs",
+              "ToolTip": "C:\\Users\\MT\\Desktop\\\u7B2C\u4E00\u4E2A\u9879\u76EE\\Uart Assist\\Uart Assist\\Uart Assist\\Form1.cs",
+              "RelativeToolTip": "Uart Assist\\Form1.cs",
+              "ViewState": "AgIAAAYAAAAAAAAAAAAAAE4BAAAUAAAAAAAAAA==",
+              "Icon": "ae27a6b0-e345-4288-96df-5eaf394ee369.000738|",
+              "WhenOpened": "2025-09-05T05:28:55.455Z",
+              "EditorCaption": ""
             }
           ]
         }

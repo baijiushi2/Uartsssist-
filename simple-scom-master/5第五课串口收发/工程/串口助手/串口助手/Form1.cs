@@ -23,26 +23,6 @@ namespace 串口助手
 
         private void Form1_Load(object sender, EventArgs e)
         {
-            //在设计页面已经预先添加了COM1 COM2 COM3 
-            //this.port_cbb.Items.Add("COM4");
-            //this.port_cbb.Items.Add("COM5");
-
-            //this.port_cbb.SelectedIndex = 2;
-
-            //this.baud_cbb.SelectedIndex = 1;
-
-            //this.check_cbb.SelectedIndex = 0;
-
-            //this.databit_cbb.SelectedIndex = 3;
-
-            //this.stopbit_cbb.SelectedIndex = 0;
-
-            // 给发送框添加预设文本
-            //  this.send_rtb.Text = "我是发送框";
-
-            // 给接收框添加预设文本
-            //  this.recive_rtb.Text = "我是接收框";
-
             serialLoad();
         }
 
