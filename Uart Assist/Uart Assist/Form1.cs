@@ -21,6 +21,8 @@ namespace project___Uart_Assist
             Form1_Load(this, EventArgs.Empty);
             // 初始化循环定时器
             loopTimer.Tick += LoopTimer_Tick;
+          
+
         }
 
 

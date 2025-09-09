@@ -9,3 +9,4 @@ C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\bin\Debu
 C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\Uart Assist.exe
 C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\Uart Assist.pdb
 C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\Uart Assist.exe.config
+C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\Uart_Assist.UI.Forms.Form1 - 复制.resources
