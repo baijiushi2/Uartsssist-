@@ -1,4 +1,4 @@
-using System;
+ï»¿using System;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO.Ports;
@@ -11,49 +11,51 @@ namespace project___Uart_Assist
     {
         private bool isReceivingHex = false;
         private bool isSendingHex = false;
-        private bool isConversionEnabled = true; // ·ÀÖ¹µİ¹éµ÷ÓÃ
-        private bool isLoopSending = false; // Ìí¼ÓÒ»¸ö×Ö¶Î±íÊ¾ÊÇ·ñÕıÔÚÑ­»··¢ËÍ
-        private System.Windows.Forms.Timer loopTimer = new System.Windows.Forms.Timer(); // Ìí¼ÓÑ­»·¶¨Ê±Æ÷
+        private bool isConversionEnabled = true; // é˜²æ­¢é€’å½’è°ƒç”¨
+        private bool isLoopSending = false; // æ·»åŠ ä¸€ä¸ªå­—æ®µè¡¨ç¤ºæ˜¯å¦æ­£åœ¨å¾ªç¯å‘é€
+        private System.Windows.Forms.Timer loopTimer = new System.Windows.Forms.Timer(); // æ·»åŠ å¾ªç¯å®šæ—¶å™¨
 
         public Form1()
         {
             InitializeComponent();
             Form1_Load(this, EventArgs.Empty);
-            // ³õÊ¼»¯Ñ­»·¶¨Ê±Æ÷
+            // åˆå§‹åŒ–å¾ªç¯å®šæ—¶å™¨
             loopTimer.Tick += LoopTimer_Tick;
+
+
         }
 
 
-        // ´°Ìå¼ÓÔØÊ±³õÊ¼»¯´®¿Ú²ÎÊı
+        // çª—ä½“åŠ è½½æ—¶åˆå§‹åŒ–ä¸²å£å‚æ•°
         private void Form1_Load(object sender, EventArgs e)
         {
-            // ¶ÁÈ¡µçÄÔÉÏµÄ´®¿Ú
+            // è¯»å–ç”µè„‘ä¸Šçš„ä¸²å£
             PortCbb.Items.Clear();
             PortCbb.Items.AddRange(SerialPort.GetPortNames());
             if (PortCbb.Items.Count > 0)
                 PortCbb.SelectedIndex = 4;
 
-            // ²¨ÌØÂÊ
+            // æ³¢ç‰¹ç‡
             BaudCbb.Items.Clear();
             BaudCbb.Items.AddRange(new object[] { "110", "300", "600", "1200", "2400", "4800", "9600", "14400", "19200" });
-            BaudCbb.SelectedIndex = 6; // Ä¬ÈÏ9600
-            // Ğ£ÑéÎ»
+            BaudCbb.SelectedIndex = 6; // é»˜è®¤9600
+            // æ ¡éªŒä½
             CheckCbb.Items.Clear();
             CheckCbb.Items.AddRange(new object[] { "None", "Odd", "Even", "Mark", "Space" });
             CheckCbb.SelectedIndex = 0;
 
-            // Êı¾İÎ»
+            // æ•°æ®ä½
             DatabitCbb.Items.Clear();
             DatabitCbb.Items.AddRange(new object[] { "5", "6", "7", "8" });
             DatabitCbb.SelectedIndex = 3;
 
 
-            // Í£Ö¹Î»
+            // åœæ­¢ä½
             StopbitCbb.Items.Clear();
             StopbitCbb.Items.AddRange(new object[] { "1", "1.5", "2" });
             StopbitCbb.SelectedIndex = 0;
 
-            // Á÷¿ØÖÆ
+            // æµæ§åˆ¶
             if (FlowControl != null)
             {
                 FlowControl.Items.Clear();
@@ -66,39 +68,39 @@ namespace project___Uart_Assist
         }
 
 
-        // ´ò¿ª»ò¹Ø±Õ´®¿Ú
+        // æ‰“å¼€æˆ–å…³é—­ä¸²å£
         private void uartSwitch_change(object sender, EventArgs e)
         {
-            // Èç¹û´®¿ÚÒÑ´æÔÚÇÒÒÑ´ò¿ª£¬Ö´ĞĞ¹Ø±Õ²Ù×÷
+            // å¦‚æœä¸²å£å·²å­˜åœ¨ä¸”å·²æ‰“å¼€ï¼Œæ‰§è¡Œå…³é—­æ“ä½œ
             if (serialPort1 != null && serialPort1.IsOpen)
             {
                 try
                 {
                     serialPort1.Close();
                     serialPort1.Dispose();
-                    uartSwitch.Text = "´ò¿ª´®¿Ú";
-                    // ÆôÓÃ²ÎÊıÉèÖÃ¿Ø¼ş
+                    uartSwitch.Text = "æ‰“å¼€ä¸²å£";
+                    // å¯ç”¨å‚æ•°è®¾ç½®æ§ä»¶
                     PortCbb.Enabled = true;
                     BaudCbb.Enabled = true;
                     CheckCbb.Enabled = true;
                     DatabitCbb.Enabled = true;
                     StopbitCbb.Enabled = true;
                     FlowControl.Enabled = true;
-                    MessageBox.Show("´®¿ÚÒÑ¹Ø±Õ¡£");
+                    MessageBox.Show("ä¸²å£å·²å…³é—­ã€‚");
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show("´®¿Ú¹Ø±ÕÊ§°Ü£º" + ex.Message);
+                    MessageBox.Show("ä¸²å£å…³é—­å¤±è´¥ï¼š" + ex.Message);
                 }
 
                 return;
             }
 
-            // ×¼±¸´ò¿ª´®¿Ú£ºÏÈ×ö±ØÒªµÄ¼ì²é
+            // å‡†å¤‡æ‰“å¼€ä¸²å£ï¼šå…ˆåšå¿…è¦çš„æ£€æŸ¥
             var portName = PortCbb.SelectedItem?.ToString();
             if (string.IsNullOrEmpty(portName))
             {
-                MessageBox.Show("ÇëÏÈÑ¡Ôñ¶Ë¿ÚºÅ¡£");
+                MessageBox.Show("è¯·å…ˆé€‰æ‹©ç«¯å£å·ã€‚");
                 return;
             }
 
@@ -106,7 +108,7 @@ namespace project___Uart_Assist
             int baud;
             if (!int.TryParse(baudStr, out baud))
             {
-                MessageBox.Show("²¨ÌØÂÊÎŞĞ§¡£");
+                MessageBox.Show("æ³¢ç‰¹ç‡æ— æ•ˆã€‚");
                 return;
             }
 
@@ -118,7 +120,7 @@ namespace project___Uart_Assist
             }
             catch
             {
-                MessageBox.Show("Ğ£ÑéÎ»ÎŞĞ§¡£");
+                MessageBox.Show("æ ¡éªŒä½æ— æ•ˆã€‚");
                 return;
             }
 
@@ -126,7 +128,7 @@ namespace project___Uart_Assist
             int dataBits;
             if (!int.TryParse(dataBitsStr, out dataBits))
             {
-                MessageBox.Show("Êı¾İÎ»ÎŞĞ§¡£");
+                MessageBox.Show("æ•°æ®ä½æ— æ•ˆã€‚");
                 return;
             }
 
@@ -140,16 +142,16 @@ namespace project___Uart_Assist
                 stopBits = StopBits.Two;
             else
             {
-                MessageBox.Show("Í£Ö¹Î»ÎŞĞ§¡£");
+                MessageBox.Show("åœæ­¢ä½æ— æ•ˆã€‚");
                 return;
             }
 
             try
             {
-                // Èç¹ûÉÏÒ»´ÎµÄ serialPort1 Ã»±»ÕıÈ·ÊÍ·Å£¬ÕâÀïÔÙ¼ì²éÒ»´Î
+                // å¦‚æœä¸Šä¸€æ¬¡çš„ serialPort1 æ²¡è¢«æ­£ç¡®é‡Šæ”¾ï¼Œè¿™é‡Œå†æ£€æŸ¥ä¸€æ¬¡
                 if (serialPort1 != null && serialPort1.IsOpen)
                 {
-                    MessageBox.Show("´®¿ÚÒÑ´ò¿ª£¡");
+                    MessageBox.Show("ä¸²å£å·²æ‰“å¼€ï¼");
                     return;
                 }
 
@@ -175,8 +177,8 @@ namespace project___Uart_Assist
                             serialPort1.Handshake = Handshake.RequestToSend;
                             break;
                         case "DTR/DSR":
-                            // SerialPort Ã»ÓĞÖ±½ÓµÄ DTR/DSR Ã¶¾Ù£¬Ê¹ÓÃ RequestToSendXOnXOff ¿ÉÄÜ²»×¼È·£¬
-                            // ±£³ÖÓëÔ­ÊµÏÖµÄÒ»ÖÂĞÔ»ò°´Ğèµ÷Õû¡£
+                            // SerialPort æ²¡æœ‰ç›´æ¥çš„ DTR/DSR æšä¸¾ï¼Œä½¿ç”¨ RequestToSendXOnXOff å¯èƒ½ä¸å‡†ç¡®ï¼Œ
+                            // ä¿æŒä¸åŸå®ç°çš„ä¸€è‡´æ€§æˆ–æŒ‰éœ€è°ƒæ•´ã€‚
                             serialPort1.Handshake = Handshake.RequestToSendXOnXOff;
                             break;
                         default:
@@ -186,9 +188,9 @@ namespace project___Uart_Assist
                 }
 
                 serialPort1.Open();
-                MessageBox.Show("´®¿ÚÒÑ´ò¿ª");
-                uartSwitch.Text = "¹Ø±Õ´®¿Ú";
-                // ½ûÓÃ²ÎÊıÉèÖÃ¿Ø¼ş
+                MessageBox.Show("ä¸²å£å·²æ‰“å¼€");
+                uartSwitch.Text = "å…³é—­ä¸²å£";
+                // ç¦ç”¨å‚æ•°è®¾ç½®æ§ä»¶
                 PortCbb.Enabled = false;
                 BaudCbb.Enabled = false;
                 CheckCbb.Enabled = false;
@@ -198,8 +200,8 @@ namespace project___Uart_Assist
             }
             catch (Exception ex)
             {
-                MessageBox.Show("´®¿Ú´ò¿ªÊ§°Ü£º" + ex.Message);
-                // Èç¹û´ò¿ªÊ§°Ü£¬È·±£ÊÍ·Å¶ÔÏó
+                MessageBox.Show("ä¸²å£æ‰“å¼€å¤±è´¥ï¼š" + ex.Message);
+                // å¦‚æœæ‰“å¼€å¤±è´¥ï¼Œç¡®ä¿é‡Šæ”¾å¯¹è±¡
                 try
                 {
                     if (serialPort1 != null)
@@ -209,19 +211,19 @@ namespace project___Uart_Assist
                         serialPort1 = null;
                     }
                 }
-                catch { /* ºöÂÔÊÍ·ÅÊ±µÄ¶ş´ÎÒì³£ */ }
+                catch { /* å¿½ç•¥é‡Šæ”¾æ—¶çš„äºŒæ¬¡å¼‚å¸¸ */ }
             }
         }
 
 
-        // Ñ­»··¢ËÍ¸´Ñ¡¿ò×´Ì¬¸Ä±äÊÂ¼ş
+        // å¾ªç¯å‘é€å¤é€‰æ¡†çŠ¶æ€æ”¹å˜äº‹ä»¶
         private void checkBox8_CheckedChanged(object sender, EventArgs e)
         {
-            // Ñ¡ÖĞÊ±½ûÓÃÊäÈë¿ò£¬²»Ñ¡ÖĞÊ±ÆôÓÃ
+            // é€‰ä¸­æ—¶ç¦ç”¨è¾“å…¥æ¡†ï¼Œä¸é€‰ä¸­æ—¶å¯ç”¨
             textBoxLoopCycle.Enabled = !checkBox8.Checked;
         }
 
-        // ´®¿ÚÊı¾İ½ÓÊÕÊÂ¼ş
+        // ä¸²å£æ•°æ®æ¥æ”¶äº‹ä»¶
         private void serialPort1_DataReceived(object sender, SerialDataReceivedEventArgs e)
         {
             if (reciveText.InvokeRequired)
@@ -237,40 +239,40 @@ namespace project___Uart_Assist
 
 
 
-        // ·¢ËÍ°´Å¥µã»÷ÊÂ¼ş
+        // å‘é€æŒ‰é’®ç‚¹å‡»äº‹ä»¶
         private void serialPort1_DataSend(object sender, EventArgs e)
         {
 
-            // ¼ì²éÊÇ·ñ´¦ÓÚÑ­»··¢ËÍÄ£Ê½
+            // æ£€æŸ¥æ˜¯å¦å¤„äºå¾ªç¯å‘é€æ¨¡å¼
             if (isLoopSending)
             {
-                StopLoopSending(); // Í£Ö¹Ñ­»··¢ËÍ
+                StopLoopSending(); // åœæ­¢å¾ªç¯å‘é€
                 return;
             }
 
-            // ¼ì²éÊÇ·ñÆôÓÃÁËÑ­»··¢ËÍ
+            // æ£€æŸ¥æ˜¯å¦å¯ç”¨äº†å¾ªç¯å‘é€
             if (checkBox8.Checked)
             {
-                // »ñÈ¡Ñ­»·ÖÜÆÚ
+                // è·å–å¾ªç¯å‘¨æœŸ
                 int cycle;
                 if (!int.TryParse(textBoxLoopCycle.Text, out cycle) || cycle <= 0)
                 {
-                    MessageBox.Show("ÇëÊäÈëÓĞĞ§µÄÑ­»·ÖÜÆÚ£¨ÕıÕûÊı£©");
+                    MessageBox.Show("è¯·è¾“å…¥æœ‰æ•ˆçš„å¾ªç¯å‘¨æœŸï¼ˆæ­£æ•´æ•°ï¼‰");
                     return;
                 }
 
-                // Æô¶¯Ñ­»··¢ËÍ
+                // å¯åŠ¨å¾ªç¯å‘é€
                 loopTimer.Interval = cycle;
                 loopTimer.Start();
                 isLoopSending = true;
-                sendButton.Text = "Í£Ö¹·¢ËÍ"; // ¸üĞÂ°´Å¥ÎÄ±¾
+                sendButton.Text = "åœæ­¢å‘é€"; // æ›´æ–°æŒ‰é’®æ–‡æœ¬
 
-                // Á¢¼´·¢ËÍÒ»´Î
+                // ç«‹å³å‘é€ä¸€æ¬¡
                 SendData();
             }
             else
             {
-                // µ¥´Î·¢ËÍÄ£Ê½
+                // å•æ¬¡å‘é€æ¨¡å¼
                 SendData();
             }
         }
@@ -278,7 +280,7 @@ namespace project___Uart_Assist
 
 
 
-        #region Hex/AsciiÄ£Ê½¼àÌıÆ÷
+        #region Hex/Asciiæ¨¡å¼ç›‘å¬å™¨
 
 
         private void SendHex_CheckedChanged(object sender, EventArgs e)
@@ -288,18 +290,18 @@ namespace project___Uart_Assist
                 isSendingHex = true;
                 try
                 {
-                    // Ê¹ÓÃ¹¤¾ßÀà½øĞĞ×ª»»
+                    // ä½¿ç”¨å·¥å…·ç±»è¿›è¡Œè½¬æ¢
                     sendText.Text = ConversionUtils.ConvertToHex(sendText.Text);
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"×ª»»ÎªHEXÊ§°Ü: {ex.Message}");
-                    // ¿ÉÒÔ¿¼ÂÇÔÚÕâÀï»ØÍËµ½ASCIIÄ£Ê½
+                    MessageBox.Show($"è½¬æ¢ä¸ºHEXå¤±è´¥: {ex.Message}");
+                    // å¯ä»¥è€ƒè™‘åœ¨è¿™é‡Œå›é€€åˆ°ASCIIæ¨¡å¼
                 }
             }
         }
 
-        // ASCIIÄ£Ê½Ñ¡ÔñÊÂ¼ş
+        // ASCIIæ¨¡å¼é€‰æ‹©äº‹ä»¶
         private void SendASCII_CheckedChanged(object sender, EventArgs e)
         {
             if (SendASCII.Checked && isConversionEnabled)
@@ -307,23 +309,23 @@ namespace project___Uart_Assist
                 isSendingHex = false;
                 try
                 {
-                    // Ê¹ÓÃ¹¤¾ßÀà½øĞĞ×ª»»
+                    // ä½¿ç”¨å·¥å…·ç±»è¿›è¡Œè½¬æ¢
                     sendText.Text = ConversionUtils.ConvertToAscii(sendText.Text);
                 }
                 catch (Exception ex)
                 {
-                    MessageBox.Show($"×ª»»ÎªASCIIÊ§°Ü: {ex.Message}");
-                    // ¿ÉÒÔ¿¼ÂÇÔÚÕâÀï»ØÍËµ½HEXÄ£Ê½
+                    MessageBox.Show($"è½¬æ¢ä¸ºASCIIå¤±è´¥: {ex.Message}");
+                    // å¯ä»¥è€ƒè™‘åœ¨è¿™é‡Œå›é€€åˆ°HEXæ¨¡å¼
                 }
             }
         }
-        // ½ÓÊÕÉèÖÃÖĞµÄHEXÄ£Ê½ÇĞ»»
+        // æ¥æ”¶è®¾ç½®ä¸­çš„HEXæ¨¡å¼åˆ‡æ¢
         private void ReceiveHex_CheckedChanged(object sender, EventArgs e)
         {
             isReceivingHex = ReceiveHex.Checked;
         }
 
-        // ½ÓÊÕÉèÖÃÖĞµÄASCIIÄ£Ê½ÇĞ»»
+        // æ¥æ”¶è®¾ç½®ä¸­çš„ASCIIæ¨¡å¼åˆ‡æ¢
         private void RecieveASCII_CheckedChanged(object sender, EventArgs e)
         {
             isReceivingHex = !RecieveASCII.Checked;
@@ -331,24 +333,24 @@ namespace project___Uart_Assist
 
         #endregion
 
-        #region ÊµÏÖÑ­»··¢ËÍ¹¦ÄÜ
-        // Ñ­»··¢ËÍ¶¨Ê±Æ÷ÊÂ¼ş
+        #region å®ç°å¾ªç¯å‘é€åŠŸèƒ½
+        // å¾ªç¯å‘é€å®šæ—¶å™¨äº‹ä»¶
 
         private void LoopTimer_Tick(object sender, EventArgs e)
         {
-            // µ÷ÓÃ·¢ËÍÊı¾İµÄ·½·¨
+            // è°ƒç”¨å‘é€æ•°æ®çš„æ–¹æ³•
             SendData();
         }
 
 
-        // Í£Ö¹Ñ­»··¢ËÍ
+        // åœæ­¢å¾ªç¯å‘é€
         private void StopLoopSending()
         {
             if (isLoopSending)
             {
                 loopTimer.Stop();
                 isLoopSending = false;
-                sendButton.Text = "·¢ËÍ"; // »Ö¸´°´Å¥ÎÄ±¾
+                sendButton.Text = "å‘é€"; // æ¢å¤æŒ‰é’®æ–‡æœ¬
             }
         }
 
@@ -356,20 +358,20 @@ namespace project___Uart_Assist
 
         #endregion
 
-        #region data´¦Àí
+        #region dataå¤„ç†
 
 
-        // ·¢ËÍÊı¾İµÄºËĞÄ·½·¨
+        // å‘é€æ•°æ®çš„æ ¸å¿ƒæ–¹æ³•
         private void SendData()
         {
             if (!serialPort1.IsOpen)
             {
-                MessageBox.Show("ÇëÏÈ´ò¿ª´®¿Ú£¡");
+                MessageBox.Show("è¯·å…ˆæ‰“å¼€ä¸²å£ï¼");
                 return;
             }
 
             string timestamp = DateTime.Now.ToString("[yyyy-MM-dd HH:mm:ss.fff]");
-            reciveText.AppendText(timestamp + "# ·¢ËÍ" + Environment.NewLine);
+            reciveText.AppendText(timestamp + "# å‘é€" + Environment.NewLine);
 
             try
             {
@@ -391,13 +393,13 @@ namespace project___Uart_Assist
             }
             catch (FormatException)
             {
-                MessageBox.Show("HEX¸ñÊ½´íÎó£¡ÇëÈ·±£ÊäÈëÓĞĞ§µÄÊ®Áù½øÖÆ×Ö·û£¨0-9, A-F, a-f£©ÇÒ³¤¶ÈÎªÅ¼Êı¡£");
-                StopLoopSending(); // ¸ñÊ½´íÎóÊ±Í£Ö¹Ñ­»·
+                MessageBox.Show("HEXæ ¼å¼é”™è¯¯ï¼è¯·ç¡®ä¿è¾“å…¥æœ‰æ•ˆçš„åå…­è¿›åˆ¶å­—ç¬¦ï¼ˆ0-9, A-F, a-fï¼‰ä¸”é•¿åº¦ä¸ºå¶æ•°ã€‚");
+                StopLoopSending(); // æ ¼å¼é”™è¯¯æ—¶åœæ­¢å¾ªç¯
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"·¢ËÍÊ§°Ü: {ex.Message}");
-                StopLoopSending(); // ·¢Éú´íÎóÊ±Í£Ö¹Ñ­»·
+                MessageBox.Show($"å‘é€å¤±è´¥: {ex.Message}");
+                StopLoopSending(); // å‘ç”Ÿé”™è¯¯æ—¶åœæ­¢å¾ªç¯
             }
             finally
             {
@@ -408,44 +410,44 @@ namespace project___Uart_Assist
 
 
 
-        // ´¦Àí½ÓÊÕµ½µÄÊı¾İ
+        // å¤„ç†æ¥æ”¶åˆ°çš„æ•°æ®
         private void ProcessReceivedData()
         {
             try
             {
-                // »ñÈ¡µ±Ç°Ê±¼ä´Á
+                // è·å–å½“å‰æ—¶é—´æˆ³
                 string timestamp = DateTime.Now.ToString("[yyyy-MM-dd HH:mm:ss.fff]");
 
-                // ¶ÁÈ¡´®¿ÚÊı¾İ
+                // è¯»å–ä¸²å£æ•°æ®
                 int bytesToRead = serialPort1.BytesToRead;
                 byte[] buffer = new byte[bytesToRead];
                 serialPort1.Read(buffer, 0, bytesToRead);
 
-                // ×·¼ÓÊ±¼ä´ÁºÍ½ÓÊÕ±ê¼Ç
-                reciveText.AppendText(timestamp + "# ½ÓÊÕ" + Environment.NewLine);
+                // è¿½åŠ æ—¶é—´æˆ³å’Œæ¥æ”¶æ ‡è®°
+                reciveText.AppendText(timestamp + "# æ¥æ”¶" + Environment.NewLine);
 
-                // ¸ù¾İ½ÓÊÕÄ£Ê½´¦ÀíÊı¾İ
+                // æ ¹æ®æ¥æ”¶æ¨¡å¼å¤„ç†æ•°æ®
                 if (isReceivingHex)
                 {
-                    // HEXÄ£Ê½£º½«×Ö½ÚÊı×é×ª»»ÎªÊ®Áù½øÖÆ×Ö·û´®
+                    // HEXæ¨¡å¼ï¼šå°†å­—èŠ‚æ•°ç»„è½¬æ¢ä¸ºåå…­è¿›åˆ¶å­—ç¬¦ä¸²
                     reciveText.SelectionColor = Color.Blue;
                     reciveText.AppendText(ConversionUtils.ConvertToHex(Encoding.UTF8.GetString(buffer)) + Environment.NewLine);
                 }
                 else
                 {
-                    // ASCIIÄ£Ê½£ºÖ±½ÓÏÔÊ¾ÎÄ±¾
+                    // ASCIIæ¨¡å¼ï¼šç›´æ¥æ˜¾ç¤ºæ–‡æœ¬
                     reciveText.SelectionColor = Color.Blue;
                     reciveText.AppendText(Encoding.UTF8.GetString(buffer) + Environment.NewLine);
                 }
 
-                // ÖØÖÃÎÄ±¾ÑÕÉ«²¢¹ö¶¯µ½×îĞÂÄÚÈİ
+                // é‡ç½®æ–‡æœ¬é¢œè‰²å¹¶æ»šåŠ¨åˆ°æœ€æ–°å†…å®¹
                 reciveText.SelectionColor = reciveText.ForeColor;
                 reciveText.ScrollToCaret();
             }
             catch (Exception ex)
             {
-                // ¼òµ¥µÄ´íÎó´¦Àí£¬¿ÉÒÔ¸ù¾İĞèÒªÀ©Õ¹
-                Debug.WriteLine($"´¦Àí½ÓÊÕÊı¾İÊ±³ö´í: {ex.Message}");
+                // ç®€å•çš„é”™è¯¯å¤„ç†ï¼Œå¯ä»¥æ ¹æ®éœ€è¦æ‰©å±•
+                Debug.WriteLine($"å¤„ç†æ¥æ”¶æ•°æ®æ—¶å‡ºé”™: {ex.Message}");
             }
         }
         #endregion

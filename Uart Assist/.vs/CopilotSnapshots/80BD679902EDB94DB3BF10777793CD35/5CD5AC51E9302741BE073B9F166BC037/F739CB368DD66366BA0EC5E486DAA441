@@ -1,0 +1,373 @@
+﻿using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.Text;
+using System.Windows.Forms;
+using System.IO.Ports;
+using Uart_Assist.UI.Controls; // 引入控制器
+using Uart_Assist.Core.Models;
+
+namespace project___Uart_Assist
+{
+    /// <summary>
+    /// 主窗口：负责UI交互、数据展示与格式转换。
+    /// 串口底层操作全部委托给 SerialPortController。
+    /// </summary>
+    public partial class Form1 : Form
+    {
+        // ================== 串口控制与状态 ==================
+        private readonly SerialPortController _controller; // 控制器实例
+        private bool _receiveAsHex = false;                // 接收显示是否使用HEX
+        private bool _sendAsHex = false;                   // 发送输入是否为HEX模式（影响解析）
+        private bool _loopSending = false;                 // 当前是否处于循环发送
+        private Timer _receivePollTimer;                   // 轮询接收定时器（无事件模式）
+        private Timer _loopTimer;                          // 循环发送定时器（UI层控制发送触发）
+
+        // ================== UI 绑定控件（假定已在 Designer 中存在） ==================
+        // ComboBox: PortCbb, BaudCbb, CheckCbb, DatabitCbb, StopbitCbb, FlowControl
+        // Buttons: uartSwitch, sendButton
+        // CheckBoxes: SendHex, SendASCII, ReceiveHex, RecieveASCII, checkBoxLoop
+        // TextBoxes/RichTextBox: sendText, reciveText, textBoxLoopCycle
+
+        public Form1()
+        {
+            InitializeComponent();
+            _controller = new SerialPortController();
+            InitUiData();
+            InitTimers();
+        }
+
+        /// <summary>
+        /// 初始化下拉框、默认参数
+        /// </summary>
+        private void InitUiData()
+        {
+            // 串口列表
+            PortCbb.Items.Clear();
+            PortCbb.Items.AddRange(_controller.AvailablePorts);
+            if (PortCbb.Items.Count > 0) PortCbb.SelectedIndex = 0;
+
+            // 波特率
+            BaudCbb.Items.Clear();
+            BaudCbb.Items.AddRange(new object[] {"110","300","600","1200","2400","4800","9600","14400","19200","38400","57600","115200"});
+            BaudCbb.SelectedIndex = 6; // 默认9600
+
+            // 校验位
+            CheckCbb.Items.Clear();
+            CheckCbb.Items.AddRange(new object[]{"None","Odd","Even","Mark","Space"});
+            CheckCbb.SelectedIndex = 0;
+
+            // 数据位
+            DatabitCbb.Items.Clear();
+            DatabitCbb.Items.AddRange(new object[]{"5","6","7","8"});
+            DatabitCbb.SelectedIndex = 3; // 8
+
+            // 停止位
+            StopbitCbb.Items.Clear();
+            StopbitCbb.Items.AddRange(new object[]{"1","1.5","2"});
+            StopbitCbb.SelectedIndex = 0;
+
+            // 流控
+            FlowControl.Items.Clear();
+            FlowControl.Items.AddRange(new object[]{"None","XON/XOFF","RTS/CTS","DTR/DSR"});
+            FlowControl.SelectedIndex = 0;
+
+            // 默认模式 ASCII
+            SendASCII.Checked = true;
+            RecieveASCII.Checked = true;
+        }
+
+        /// <summary>
+        /// 初始化轮询与循环发送定时器
+        /// </summary>
+        private void InitTimers()
+        {
+            _receivePollTimer = new Timer { Interval = 80 }; // 接收轮询间隔
+            _receivePollTimer.Tick += (s, e) => PollReceive();
+
+            _loopTimer = new Timer();
+            _loopTimer.Tick += (s, e) => PerformSend();
+        }
+
+        /// <summary>
+        /// 打开/关闭串口按钮点击
+        /// </summary>
+        private void uartSwitch_change(object sender, EventArgs e)
+        {
+            if (_controller.IsOpen)
+            {
+                try
+                {
+                    StopLoopSendIfRunning();
+                    _controller.ClosePort();
+                    _receivePollTimer.Stop();
+                    uartSwitch.Text = "打开串口";
+                    SetConfigInputsEnabled(true);
+                    AppendLog("[INFO] 串口已关闭");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("关闭失败: " + ex.Message);
+                }
+                return;
+            }
+
+            try
+            {
+                // 读取配置
+                string port = PortCbb.SelectedItem?.ToString();
+                if (string.IsNullOrEmpty(port)) throw new InvalidOperationException("请选择端口");
+                int baud = int.Parse(BaudCbb.SelectedItem.ToString());
+                Parity parity = (Parity)Enum.Parse(typeof(Parity), CheckCbb.SelectedItem.ToString());
+                int dataBits = int.Parse(DatabitCbb.SelectedItem.ToString());
+                StopBits stopBits = StopbitCbb.SelectedItem.ToString() == "1" ? StopBits.One :
+                                    StopbitCbb.SelectedItem.ToString() == "1.5" ? StopBits.OnePointFive : StopBits.Two;
+                Handshake handshake = Handshake.None;
+                switch (FlowControl.SelectedItem.ToString())
+                {
+                    case "XON/XOFF": handshake = Handshake.XOnXOff; break;
+                    case "RTS/CTS": handshake = Handshake.RequestToSend; break;
+                    case "DTR/DSR": handshake = Handshake.RequestToSendXOnXOff; break; // 近似
+                }
+
+                // 更新配置并打开
+                _controller.UpdatePortConfig(port, baud, parity, dataBits, stopBits, handshake);
+                _controller.OpenPort();
+                uartSwitch.Text = "关闭串口";
+                SetConfigInputsEnabled(false);
+                _receivePollTimer.Start();
+                AppendLog("[INFO] 串口已打开");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("打开失败: " + ex.Message);
+            }
+        }
+
+        /// <summary>
+        /// 发送按钮点击（单次或启动/停止循环）
+        /// </summary>
+        private void sendButton_Click(object sender, EventArgs e)
+        {
+            if (!_controller.IsOpen)
+            {
+                MessageBox.Show("请先打开串口");
+                return;
+            }
+
+            if (checkBox8.Checked) // 勾选循环
+            {
+                if (_loopSending)
+                {
+                    StopLoopSendIfRunning();
+                }
+                else
+                {
+                    if (!int.TryParse(textBoxLoopCycle.Text, out int interval) || interval <= 0)
+                    {
+                        MessageBox.Show("循环间隔无效");
+                        return;
+                    }
+                    _loopTimer.Interval = interval;
+                    _loopSending = true;
+                    sendButton.Text = "停止发送";
+                    PerformSend(); // 立即一次
+                    _loopTimer.Start();
+                }
+            }
+            else
+            {
+                PerformSend();
+            }
+        }
+
+        /// <summary>
+        /// 实际执行一次发送
+        /// </summary>
+        private void PerformSend()
+        {
+            string raw = sendText.Text.Trim();
+            if (string.IsNullOrEmpty(raw)) return;
+            try
+            {
+                if (_sendAsHex)
+                {
+                    // 校验与发送 HEX
+                    string hex = raw.Replace(" ", "").ToUpper();
+                    ValidateHexString(hex);
+                    _controller.SetDataMode(true); // 控制器发送按 Hex 解析
+                    _controller.SendText(hex);     // 控制器内部会转字节
+                    AppendSendLog(raw);            // 保留原始输入格式
+                }
+                else
+                {
+                    _controller.SetDataMode(false);
+                    _controller.SendText(raw);
+                    AppendSendLog(raw);
+                }
+            }
+            catch (Exception ex)
+            {
+                AppendLog("[SEND-ERR] " + ex.Message, Color.Red);
+                StopLoopSendIfRunning();
+            }
+        }
+
+        /// <summary>
+        /// 停止循环发送（若正在进行）
+        /// </summary>
+        private void StopLoopSendIfRunning()
+        {
+            if (_loopSending)
+            {
+                _loopTimer.Stop();
+                _loopSending = false;
+                sendButton.Text = "发送";
+            }
+        }
+
+        /// <summary>
+        /// 轮询读取数据
+        /// </summary>
+        private void PollReceive()
+        {
+            if (!_controller.IsOpen) return;
+            byte[] data = _controller.ReadAvailable();
+            if (data.Length == 0) return;
+
+            string timestamp = DateTime.Now.ToString("[yyyy-MM-dd HH:mm:ss.fff]");
+            if (_receiveAsHex)
+            {
+                string hex = BytesToHex(data);
+                AppendLog(timestamp + " # 接收", Color.Blue);
+                AppendLog(hex, Color.Blue);
+            }
+            else
+            {
+                string text = Encoding.UTF8.GetString(data);
+                AppendLog(timestamp + " # 接收", Color.Blue);
+                AppendLog(text, Color.Blue);
+            }
+        }
+
+        /// <summary>
+        /// HEX 发送模式复选
+        /// </summary>
+        private void SendHex_CheckedChanged(object sender, EventArgs e)
+        {
+            if (SendHex.Checked)
+            {
+                _sendAsHex = true;
+                SendASCII.Checked = false;
+            }
+        }
+
+        /// <summary>
+        /// ASCII 发送模式复选
+        /// </summary>
+        private void SendASCII_CheckedChanged(object sender, EventArgs e)
+        {
+            if (SendASCII.Checked)
+            {
+                _sendAsHex = false;
+                SendHex.Checked = false;
+            }
+        }
+
+        /// <summary>
+        /// HEX 接收显示
+        /// </summary>
+        private void ReceiveHex_CheckedChanged(object sender, EventArgs e)
+        {
+            if (ReceiveHex.Checked)
+            {
+                _receiveAsHex = true;
+                RecieveASCII.Checked = false;
+            }
+        }
+
+        /// <summary>
+        /// ASCII 接收显示
+        /// </summary>
+        private void RecieveASCII_CheckedChanged(object sender, EventArgs e)
+        {
+            if (RecieveASCII.Checked)
+            {
+                _receiveAsHex = false;
+                ReceiveHex.Checked = false;
+            }
+        }
+
+        /// <summary>
+        /// 循环发送勾选状态变化（仅控制输入框可用性）
+        /// </summary>
+        private void checkBoxLoop_CheckedChanged(object sender, EventArgs e)
+        {
+            textBoxLoopCycle.Enabled = checkBox8.Checked;
+            if (!checkBox8.Checked) StopLoopSendIfRunning();
+        }
+
+        /// <summary>
+        /// 追加发送日志
+        /// </summary>
+        private void AppendSendLog(string content)
+        {
+            string timestamp = DateTime.Now.ToString("[yyyy-MM-dd HH:mm:ss.fff]");
+            AppendLog(timestamp + " # 发送", Color.Green);
+            AppendLog(content, Color.Green);
+        }
+
+        /// <summary>
+        /// 追加日志到接收窗口
+        /// </summary>
+        private void AppendLog(string text, Color? color = null)
+        {
+            reciveText.SelectionColor = color ?? reciveText.ForeColor;
+            reciveText.AppendText(text + Environment.NewLine);
+            reciveText.SelectionColor = reciveText.ForeColor;
+            reciveText.ScrollToCaret();
+        }
+
+        /// <summary>
+        /// 设置配置相关控件是否可编辑
+        /// </summary>
+        private void SetConfigInputsEnabled(bool enabled)
+        {
+            PortCbb.Enabled = enabled;
+            BaudCbb.Enabled = enabled;
+            CheckCbb.Enabled = enabled;
+            DatabitCbb.Enabled = enabled;
+            StopbitCbb.Enabled = enabled;
+            FlowControl.Enabled = enabled;
+        }
+
+        /// <summary>
+        /// 校验 HEX 字符串（必须偶数长度且仅含 0-9A-Fa-f）
+        /// </summary>
+        private void ValidateHexString(string hex)
+        {
+            if (hex.Length % 2 != 0) throw new FormatException("HEX长度需为偶数");
+            for (int i = 0; i < hex.Length; i++)
+            {
+                char c = hex[i];
+                if (!((c >= '0' && c <= '9') || (c >= 'A' && c <= 'F'))) throw new FormatException("非法HEX字符");
+            }
+        }
+
+        /// <summary>
+        /// 字节数组转十六进制字符串（空格分隔）
+        /// </summary>
+        private string BytesToHex(byte[] data)
+        {
+            if (data == null || data.Length == 0) return string.Empty;
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < data.Length; i++)
+            {
+                if (i > 0) sb.Append(' ');
+                sb.Append(data[i].ToString("X2"));
+            }
+            return sb.ToString();
+        }
+    }
+}
+

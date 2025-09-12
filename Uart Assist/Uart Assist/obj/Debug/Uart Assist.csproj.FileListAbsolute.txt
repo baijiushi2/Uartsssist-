@@ -1,5 +1,4 @@
 C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\Uart Assist.csproj.AssemblyReference.cache
-C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\project___Uart_Assist.Form1.resources
 C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\Uart_Assist.Properties.Resources.resources
 C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\Uart Assist.csproj.GenerateResource.cache
 C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\Uart Assist.csproj.CoreCompileInputs.cache
@@ -9,4 +8,5 @@ C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\bin\Debu
 C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\Uart Assist.exe
 C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\Uart Assist.pdb
 C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\Uart Assist.exe.config
-C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\Uart_Assist.UI.Forms.Form1 - 复制.resources
+C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\project___Uart_Assist.main.resources
+C:\Users\MT\Desktop\第一个项目\Uart Assist\Uart Assist\Uart Assist\obj\Debug\Uart_Assist.Form1.resources

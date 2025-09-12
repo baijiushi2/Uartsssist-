@@ -1,0 +1,170 @@
+﻿using System;
+using System.IO.Ports;
+using System.Windows.Forms;
+using Uart_Assist.Core.Models;
+using Uart_Assist.Core.Services;
+
+namespace Uart_Assist.UI.Controls
+{
+    /// <summary>
+    /// 精简串口控制器：不使用事件，直接封装 SerialPortService
+    /// </summary>
+    public class SerialPortController
+    {
+        private readonly SerialPortService _serialPortService;
+        private SerialPortConfig _config;
+        private Timer _loopTimer;
+        private bool _isLoopSending;
+        private string _loopText;
+
+        public SerialPortController()
+        {
+            _serialPortService = new SerialPortService();
+            _config = new SerialPortConfig();
+            InitializeTimer();
+        }
+
+        /// <summary>
+        /// 串口是否已打开
+        /// </summary>
+        public bool IsOpen => _serialPortService.IsOpen;
+
+        /// <summary>
+        /// 当前配置（internal 与 SerialPortConfig 匹配）
+        /// </summary>
+        internal SerialPortConfig Config
+        {
+            get => _config;
+            set
+            {
+                if (value == null) throw new ArgumentNullException(nameof(value));
+                _config = value;
+                _serialPortService.Initialize(_config);
+            }
+        }
+
+        /// <summary>
+        /// 是否正在循环发送
+        /// </summary>
+        public bool IsLoopSending => _isLoopSending;
+
+        /// <summary>
+        /// 可用串口名称
+        /// </summary>
+        public string[] AvailablePorts => SerialPort.GetPortNames();
+
+        private void InitializeTimer()
+        {
+            _loopTimer = new Timer();
+            _loopTimer.Tick += (s, e) =>
+            {
+                if (!_isLoopSending) return;
+                if (string.IsNullOrEmpty(_loopText)) return;
+                try
+                {
+                    SendText(_loopText);
+                }
+                catch
+                {
+                    // 发送失败则停止循环
+                    StopLoopSend();
+                }
+            };
+        }
+
+        internal void InitializePort(SerialPortConfig config)
+        {
+            Config = config; // 属性内部已做 null 检查与初始化
+        }
+
+        public void OpenPort()
+        {
+            if (_config == null) throw new InvalidOperationException("请先配置串口参数");
+            _serialPortService.Open();
+        }
+
+        public void ClosePort()
+        {
+            if (_isLoopSending) StopLoopSend();
+            _serialPortService.Close();
+        }
+
+        public void SendText(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+
+            string toSend = text;
+            if (_config.IsHexMode)
+            {
+                toSend = text.Replace(" ", "").ToUpper();
+                ValidateHexString(toSend);
+            }
+            _serialPortService.Send(toSend);
+        }
+
+        public void SendBytes(byte[] data)
+        {
+            if (data == null || data.Length == 0) return;
+            _serialPortService.Send(data);
+        }
+
+        public void StartLoopSend(string text, int interval)
+        {
+            if (string.IsNullOrEmpty(text)) throw new ArgumentException("发送内容不能为空", nameof(text));
+            if (interval <= 0) throw new ArgumentException("发送间隔必须大于0", nameof(interval));
+            _loopText = text;
+            _config.LoopSendEnabled = true;
+            _config.LoopInterval = interval;
+            _loopTimer.Interval = interval;
+            _isLoopSending = true;
+            _loopTimer.Start();
+            // 立即发送一次
+            SendText(text);
+        }
+
+        public void StopLoopSend()
+        {
+            _loopTimer.Stop();
+            _isLoopSending = false;
+            _config.LoopSendEnabled = false;
+        }
+
+        public void ToggleLoopSend(string text, int interval)
+        {
+            if (_isLoopSending) StopLoopSend(); else StartLoopSend(text, interval);
+        }
+
+        public void UpdatePortConfig(string portName, int baudRate, Parity parity,
+            int dataBits, StopBits stopBits, Handshake handshake)
+        {
+            bool wasOpen = IsOpen;
+            if (wasOpen) ClosePort();
+
+            _config.PortName = portName;
+            _config.BaudRate = baudRate;
+            _config.Parity = parity;
+            _config.DataBits = dataBits;
+            _config.StopBits = stopBits;
+            _config.Handshake = handshake;
+
+            _serialPortService.Initialize(_config);
+            if (wasOpen) OpenPort();
+        }
+
+        public void SetDataMode(bool isHexMode)
+        {
+            _config.IsHexMode = isHexMode;
+        }
+
+        private void ValidateHexString(string hex)
+        {
+            if (hex.Length % 2 != 0) throw new FormatException("HEX长度必须为偶数");
+            for (int i = 0; i < hex.Length; i++)
+            {
+                char c = hex[i];
+                bool isHexChar = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F');
+                if (!isHexChar) throw new FormatException("包含非法HEX字符");
+            }
+        }
+    }
+}

@@ -1,0 +1,401 @@
+﻿using System;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO.Ports;
+using System.Text;
+using System.Windows.Forms;
+
+namespace project___Uart_Assist
+{
+    public partial class Form1 : Form
+    {
+        private bool isReceivingHex = false;
+        private bool isSendingHex = false;
+        private bool isConversionEnabled = true; // 防止递归转换
+        private bool isLoopSending = false; // 标记当前是否处于循环发送
+        private System.Windows.Forms.Timer loopTimer = new System.Windows.Forms.Timer(); // 循环发送计时器
+
+        public Form1()
+        {
+            InitializeComponent();
+            Form1_Load(this, EventArgs.Empty);
+            // 初始化循环发送计时器
+            loopTimer.Tick += LoopTimer_Tick;
+        }
+
+
+        // 窗体加载时初始化各控件
+        private void Form1_Load(object sender, EventArgs e)
+        {
+            // 获取当前系统串口
+            PortCbb.Items.Clear();
+            PortCbb.Items.AddRange(SerialPort.GetPortNames());
+            if (PortCbb.Items.Count > 0)
+                PortCbb.SelectedIndex = 0;
+
+            // 波特率
+            BaudCbb.Items.Clear();
+            BaudCbb.Items.AddRange(new object[] { "110", "300", "600", "1200", "2400", "4800", "9600", "14400", "19200" });
+            BaudCbb.SelectedIndex = 6; // 默认9600
+            // 校验位
+            CheckCbb.Items.Clear();
+            CheckCbb.Items.AddRange(new object[] { "None", "Odd", "Even", "Mark", "Space" });
+            CheckCbb.SelectedIndex = 0;
+
+            // 数据位
+            DatabitCbb.Items.Clear();
+            DatabitCbb.Items.AddRange(new object[] { "5", "6", "7", "8" });
+            DatabitCbb.SelectedIndex = 3;
+
+            // 停止位
+            StopbitCbb.Items.Clear();
+            StopbitCbb.Items.AddRange(new object[] { "1", "1.5", "2" });
+            StopbitCbb.SelectedIndex = 0;
+
+            // 流控制
+            if (FlowControl != null)
+            {
+                FlowControl.Items.Clear();
+                FlowControl.Items.AddRange(new object[] {
+                    "None", "XON/XOFF", "RTS/CTS", "DTR/DSR",
+                    "RTS/CTS/XON/XOFF", "DTR/DSR/XON/XOFF"
+                });
+                FlowControl.SelectedIndex = 0;
+            }
+        }
+
+
+        // 打开或关闭串口
+        private void uartSwitch_change(object sender, EventArgs e)
+        {
+            // 如果串口已经存在且已打开，执行关闭逻辑
+            if (serialPort1 != null && serialPort1.IsOpen)
+            {
+                try
+                {
+                    serialPort1.Close();
+                    serialPort1.Dispose();
+                    uartSwitch.Text = "打开串口";
+                    // 重新启用配置控件
+                    PortCbb.Enabled = true;
+                    BaudCbb.Enabled = true;
+                    CheckCbb.Enabled = true;
+                    DatabitCbb.Enabled = true;
+                    StopbitCbb.Enabled = true;
+                    FlowControl.Enabled = true;
+                    MessageBox.Show("串口已关闭。");
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show("串口关闭失败: " + ex.Message);
+                }
+
+                return;
+            }
+
+            // 准备打开串口，校验必要参数
+            var portName = PortCbb.SelectedItem?.ToString();
+            if (string.IsNullOrEmpty(portName))
+            {
+                MessageBox.Show("请选择端口号。");
+                return;
+            }
+
+            var baudStr = BaudCbb.SelectedItem?.ToString() ?? "9600";
+            int baud;
+            if (!int.TryParse(baudStr, out baud))
+            {
+                MessageBox.Show("无效的波特率");
+                return;
+            }
+
+            var parityStr = CheckCbb.SelectedItem?.ToString() ?? "None";
+            Parity parity;
+            try
+            {
+                parity = (Parity)Enum.Parse(typeof(Parity), parityStr, true);
+            }
+            catch
+            {
+                MessageBox.Show("无效的校验位");
+                return;
+            }
+
+            var dataBitsStr = DatabitCbb.SelectedItem?.ToString() ?? "8";
+            int dataBits;
+            if (!int.TryParse(dataBitsStr, out dataBits))
+            {
+                MessageBox.Show("无效的数据位");
+                return;
+            }
+
+            var stopBitsStr = StopbitCbb.SelectedItem?.ToString() ?? "1";
+            StopBits stopBits;
+            if (stopBitsStr == "1")
+                stopBits = StopBits.One;
+            else if (stopBitsStr == "1.5")
+                stopBits = StopBits.OnePointFive;
+            else if (stopBitsStr == "2")
+                stopBits = StopBits.Two;
+            else
+            {
+                MessageBox.Show("无效的停止位");
+                return;
+            }
+
+            try
+            {
+                // 防止重复打开
+                if (serialPort1 != null && serialPort1.IsOpen)
+                {
+                    MessageBox.Show("串口已打开。");
+                    return;
+                }
+
+                serialPort1.PortName = portName;
+                serialPort1.BaudRate = baud;
+                serialPort1.Parity = parity;
+                serialPort1.DataBits = dataBits;
+                serialPort1.StopBits = stopBits;
+
+                if (FlowControl != null)
+                {
+                    switch (FlowControl.SelectedItem?.ToString())
+                    {
+                        case "None":
+                            serialPort1.Handshake = Handshake.None;
+                            break;
+                        case "XON/XOFF":
+                            serialPort1.Handshake = Handshake.XOnXOff;
+                            break;
+                        case "RTS/CTS":
+                            serialPort1.Handshake = Handshake.RequestToSend;
+                            break;
+                        case "DTR/DSR":
+                            serialPort1.Handshake = Handshake.RequestToSendXOnXOff;
+                            break;
+                        default:
+                            serialPort1.Handshake = Handshake.None;
+                            break;
+                    }
+                }
+
+                serialPort1.Open();
+                MessageBox.Show("串口已打开");
+                uartSwitch.Text = "关闭串口";
+                // 锁定配置控件
+                PortCbb.Enabled = false;
+                BaudCbb.Enabled = false;
+                CheckCbb.Enabled = false;
+                DatabitCbb.Enabled = false;
+                StopbitCbb.Enabled = false;
+                FlowControl.Enabled = false;
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("串口打开失败: " + ex.Message);
+                // 打开失败释放资源
+                try
+                {
+                    if (serialPort1 != null)
+                    {
+                        if (serialPort1.IsOpen) serialPort1.Close();
+                        serialPort1.Dispose();
+                        serialPort1 = null;
+                    }
+                }
+                catch { }
+            }
+        }
+
+
+        // 循环发送选项状态改变
+        private void checkBox8_CheckedChanged(object sender, EventArgs e)
+        {
+            // 勾选时启用时间框，否则禁用
+            textBoxLoopCycle.Enabled = checkBox8.Checked;
+        }
+
+        // 串口接收事件
+        private void serialPort1_DataReceived(object sender, SerialDataReceivedEventArgs e)
+        {
+            if (reciveText.InvokeRequired)
+            {
+                reciveText.Invoke(new MethodInvoker(delegate { ProcessReceivedData(); }));
+            }
+            else
+            {
+                ProcessReceivedData();
+            }
+        }
+
+        // 发送按钮
+        private void serialPort1_DataSend(object sender, EventArgs e)
+        {
+            if (isLoopSending)
+            {
+                StopLoopSending();
+                return;
+            }
+
+            if (checkBox8.Checked)
+            {
+                int cycle;
+                if (!int.TryParse(textBoxLoopCycle.Text, out cycle) || cycle <= 0)
+                {
+                    MessageBox.Show("请输入有效循环间隔");
+                    return;
+                }
+                loopTimer.Interval = cycle;
+                loopTimer.Start();
+                isLoopSending = true;
+                sendButton.Text = "停止发送";
+                SendData();
+            }
+            else
+            {
+                SendData();
+            }
+        }
+
+        #region Hex/Ascii 模式切换
+        private void SendHex_CheckedChanged(object sender, EventArgs e)
+        {
+            if (SendHex.Checked && isConversionEnabled)
+            {
+                isSendingHex = true;
+                try
+                {
+                    sendText.Text = ConversionUtils.ConvertToHex(sendText.Text);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"转换为HEX失败: {ex.Message}");
+                }
+            }
+        }
+
+        private void SendASCII_CheckedChanged(object sender, EventArgs e)
+        {
+            if (SendASCII.Checked && isConversionEnabled)
+            {
+                isSendingHex = false;
+                try
+                {
+                    sendText.Text = ConversionUtils.ConvertToAscii(sendText.Text);
+                }
+                catch (Exception ex)
+                {
+                    MessageBox.Show($"转换为ASCII失败: {ex.Message}");
+                }
+            }
+        }
+
+        private void ReceiveHex_CheckedChanged(object sender, EventArgs e)
+        {
+            isReceivingHex = ReceiveHex.Checked;
+        }
+
+        private void RecieveASCII_CheckedChanged(object sender, EventArgs e)
+        {
+            isReceivingHex = !RecieveASCII.Checked;
+        }
+        #endregion
+
+        #region 循环发送逻辑
+        private void LoopTimer_Tick(object sender, EventArgs e)
+        {
+            SendData();
+        }
+
+        private void StopLoopSending()
+        {
+            if (isLoopSending)
+            {
+                loopTimer.Stop();
+                isLoopSending = false;
+                sendButton.Text = "发送";
+            }
+        }
+        #endregion
+
+        #region 数据收发
+        private void SendData()
+        {
+            if (!serialPort1.IsOpen)
+            {
+                MessageBox.Show("请先打开串口");
+                return;
+            }
+
+            string timestamp = DateTime.Now.ToString("[yyyy-MM-dd HH:mm:ss.fff]");
+            reciveText.AppendText(timestamp + "# 发送" + Environment.NewLine);
+
+            try
+            {
+                if (isSendingHex)
+                {
+                    string asciiText = ConversionUtils.ConvertToAscii(sendText.Text);
+                    byte[] buffer = Encoding.UTF8.GetBytes(asciiText);
+                    serialPort1.Write(buffer, 0, buffer.Length);
+                    reciveText.SelectionColor = Color.Green;
+                    reciveText.AppendText(sendText.Text + Environment.NewLine);
+                }
+                else
+                {
+                    serialPort1.Write(sendText.Text);
+                    reciveText.SelectionColor = Color.Green;
+                    reciveText.AppendText(sendText.Text + Environment.NewLine);
+                }
+            }
+            catch (FormatException)
+            {
+                MessageBox.Show("HEX格式不正确，请输入有效十六进制字符串(0-9, A-F)，且长度为偶数");
+                StopLoopSending();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"发送失败: {ex.Message}");
+                StopLoopSending();
+            }
+            finally
+            {
+                reciveText.SelectionColor = reciveText.ForeColor;
+                reciveText.ScrollToCaret();
+            }
+        }
+
+        private void ProcessReceivedData()
+        {
+            try
+            {
+                string timestamp = DateTime.Now.ToString("[yyyy-MM-dd HH:mm:ss.fff]");
+                int bytesToRead = serialPort1.BytesToRead;
+                byte[] buffer = new byte[bytesToRead];
+                serialPort1.Read(buffer, 0, bytesToRead);
+
+                reciveText.AppendText(timestamp + "# 接收" + Environment.NewLine);
+
+                if (isReceivingHex)
+                {
+                    reciveText.SelectionColor = Color.Blue;
+                    reciveText.AppendText(ConversionUtils.ConvertToHex(Encoding.UTF8.GetString(buffer)) + Environment.NewLine);
+                }
+                else
+                {
+                    reciveText.SelectionColor = Color.Blue;
+                    reciveText.AppendText(Encoding.UTF8.GetString(buffer) + Environment.NewLine);
+                }
+
+                reciveText.SelectionColor = reciveText.ForeColor;
+                reciveText.ScrollToCaret();
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"接收数据处理异常: {ex.Message}");
+            }
+        }
+        #endregion
+    }
+}
+

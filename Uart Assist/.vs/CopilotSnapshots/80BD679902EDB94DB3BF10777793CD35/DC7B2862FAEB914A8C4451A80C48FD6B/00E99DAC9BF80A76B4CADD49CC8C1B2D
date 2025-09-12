@@ -1,0 +1,442 @@
+﻿using System;
+using System.Drawing;
+using System.IO.Ports;
+using System.Reflection.Emit;
+using System.Text;
+using System.Windows.Forms;
+using Uart_Assist.Core.Models;
+using Uart_Assist.UI.Controls;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement.Button;
+// ConversionUtils 在全局命名空间，无需额外 using
+
+namespace project___Uart_Assist
+{
+    /// <summary>
+    /// UI 串口窗口（使用 SerialPortController）
+    /// 增强：
+    /// 1. 串口操作失败增加 MessageBox 弹窗
+    /// 2. 切换发送模式(ASCII / HEX)时转换当前发送框内容
+    /// 3. 发送失败弹窗
+    /// 4. 轮询接收异常弹窗（一次出错后停止轮询，避免刷屏）
+    /// </summary>
+    public partial class main : Form
+    {
+        private readonly SerialPortController _controller;
+        private bool _sendHexMode;
+        private bool _receiveHexMode;
+        private bool _loopSending;
+        private Timer _loopTimer;
+        private Timer _pollTimer;
+        private bool _changingMode;                 // 防止模式切换时递归
+        private bool _receiveErrorNotified;         // 仅提示一次接收错误
+
+        public main()
+        {
+            InitializeComponent();
+            _controller = new SerialPortController();
+            InitUiDefaults();
+            InitTimers();
+        }
+
+        #region 初始化
+        private void InitUiDefaults()
+        {
+            PortCbb.Items.Clear();
+            PortCbb.Items.AddRange(_controller.AvailablePorts);
+            if (PortCbb.Items.Count > 0) PortCbb.SelectedIndex = 0;
+
+            BaudCbb.Items.Clear();
+            BaudCbb.Items.AddRange(new object[]
+            {
+                "110","300","600","1200","2400","4800","9600","14400",
+                "19200","38400","57600","115200"
+            });
+            BaudCbb.SelectedItem = "9600";
+
+            CheckCbb.Items.Clear();
+            CheckCbb.Items.AddRange(new object[] { "None", "Odd", "Even", "Mark", "Space" });
+            CheckCbb.SelectedItem = "None";
+
+            DatabitCbb.Items.Clear();
+            DatabitCbb.Items.AddRange(new object[] { "5", "6", "7", "8" });
+            DatabitCbb.SelectedItem = "8";
+
+            StopbitCbb.Items.Clear();
+            StopbitCbb.Items.AddRange(new object[] { "1", "1.5", "2" });
+            StopbitCbb.SelectedItem = "1";
+
+            FlowControl.Items.Clear();
+            FlowControl.Items.AddRange(new object[] { "None", "XON/XOFF", "RTS/CTS", "DTR/DSR" });
+            FlowControl.SelectedItem = "None";
+
+            SendASCII.Checked = true;
+            RecieveASCII.Checked = true;
+            textBoxLoopCycle.Text = "1000";
+            textBoxLoopCycle.Enabled = false;
+        }
+
+        private void InitTimers()
+        {
+            _pollTimer = new Timer { Interval = 80 };
+            _pollTimer.Tick += (s, e) => PollReceive();
+
+            _loopTimer = new Timer();
+            _loopTimer.Tick += (s, e) => DoSendOnce();
+        }
+        #endregion
+
+        #region 打开/关闭串口
+        private void uartSwitch_change(object sender, EventArgs e)
+        {
+            if (_controller.IsOpen)
+                TryClosePort();
+            else
+                TryOpenPort();
+        }
+
+        private void TryOpenPort()
+        {
+            try
+            {
+                string port = PortCbb.SelectedItem?.ToString();
+                if (string.IsNullOrEmpty(port)) throw new ArgumentException("未选择端口");
+                int baud = int.Parse(BaudCbb.SelectedItem.ToString());
+                Parity parity = (Parity)Enum.Parse(typeof(Parity), CheckCbb.SelectedItem.ToString());
+                int dataBits = int.Parse(DatabitCbb.SelectedItem.ToString());
+                StopBits stopBits = StopbitCbb.SelectedItem.ToString() == "1"
+                    ? StopBits.One
+                    : StopbitCbb.SelectedItem.ToString() == "1.5"
+                        ? StopBits.OnePointFive
+                        : StopBits.Two;
+                Handshake handshake = Handshake.None;
+                switch (FlowControl.SelectedItem.ToString())
+                {
+                    case "XON/XOFF": handshake = Handshake.XOnXOff; break;
+                    case "RTS/CTS": handshake = Handshake.RequestToSend; break;
+                    case "DTR/DSR": handshake = Handshake.RequestToSendXOnXOff; break;
+                }
+
+                _controller.UpdatePortConfig(port, baud, parity, dataBits, stopBits, handshake);
+                _controller.OpenPort();
+
+                SetConfigEnabled(false);
+                uartSwitch.Text = "关闭";
+                _pollTimer.Start();
+                _receiveErrorNotified = false;
+                AppendLog("[INFO] 串口已打开");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("串口打开失败：\r\n" + ex.Message, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void TryClosePort()
+        {
+            try
+            {
+                StopLoopIfNeeded();
+                _pollTimer.Stop();
+                _controller.ClosePort();
+                uartSwitch.Text = "打开";
+                SetConfigEnabled(true);
+                AppendLog("[INFO] 串口已关闭");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("串口关闭失败：\r\n" + ex.Message, "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+        }
+
+        private void SetConfigEnabled(bool enabled)
+        {
+            PortCbb.Enabled = enabled;
+            BaudCbb.Enabled = enabled;
+            CheckCbb.Enabled = enabled;
+            DatabitCbb.Enabled = enabled;
+            StopbitCbb.Enabled = enabled;
+            FlowControl.Enabled = enabled;
+        }
+        #endregion
+
+        #region 发送
+        private void sendButton_Click(object sender, EventArgs e)
+        {
+            if (!_controller.IsOpen)
+            {
+                MessageBox.Show("请先打开串口。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            if (checkBox8.Checked)
+            {
+                if (_loopSending)
+                {
+                    StopLoopIfNeeded();
+                }
+                else
+                {
+                    if (!int.TryParse(textBoxLoopCycle.Text, out int interval) || interval <= 0)
+                    {
+                        MessageBox.Show("循环周期无效（必须为正整数）。", "提示", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        return;
+                    }
+                    _loopTimer.Interval = interval;
+                    _loopSending = true;
+                    sendButton.Text = "停止发送";
+                    DoSendOnce();
+                    _loopTimer.Start();
+                }
+            }
+            else
+            {
+                DoSendOnce();
+            }
+        }
+
+        private void DoSendOnce()
+        {
+            string raw = sendText.Text.Trim();
+            if (string.IsNullOrEmpty(raw)) return;
+
+            try
+            {
+                if (_sendHexMode)
+                {
+                    string hex = raw.Replace(" ", "").ToUpper();
+                    ValidateHexString(hex);
+                    _controller.SetDataMode(true);
+                    _controller.SendText(hex);
+                    AppendSendLog(raw);
+                }
+                else
+                {
+                    _controller.SetDataMode(false);
+                    _controller.SendText(raw);
+                    AppendSendLog(raw);
+                }
+            }
+            catch (FormatException fe)
+            {
+                MessageBox.Show("HEX 数据格式错误：\r\n" + fe.Message, "发送错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                AppendLog("[SEND-ERR] " + fe.Message, Color.Red);
+                StopLoopIfNeeded();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("发送失败：\r\n" + ex.Message, "发送错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                AppendLog("[SEND-ERR] " + ex.Message, Color.Red);
+                StopLoopIfNeeded();
+            }
+        }
+
+        private void StopLoopIfNeeded()
+        {
+            if (_loopSending)
+            {
+                _loopTimer.Stop();
+                _loopSending = false;
+                sendButton.Text = "发送";
+            }
+        }
+        #endregion
+
+        #region 接收轮询
+        private void PollReceive()
+        {
+            try
+            {
+                if (!_controller.IsOpen) return;
+                var data = _controller.ReadAvailable();
+                if (data.Length == 0) return;
+
+                string ts = DateTime.Now.ToString("[yyyy-MM-dd HH:mm:ss.fff]");
+                AppendLog(ts + " # 接收", Color.Blue);
+
+                if (_receiveHexMode)
+                {
+                    AppendLog(BytesToHex(data), Color.Blue);
+                }
+                else
+                {
+                    AppendLog(Encoding.UTF8.GetString(data), Color.Blue);
+                }
+            }
+            catch (Exception ex)
+            {
+                if (!_receiveErrorNotified)
+                {
+                    _receiveErrorNotified = true;
+                    MessageBox.Show("接收数据失败：\r\n" + ex.Message + "\r\n已停止接收轮询。", "接收错误",
+                        MessageBoxButtons.OK, MessageBoxIcon.Error);
+                }
+                _pollTimer.Stop();
+            }
+        }
+        #endregion
+
+        #region 模式切换（带内容转换）
+        private void SendHex_CheckedChanged(object sender, EventArgs e)
+        {
+            if (_changingMode) return;
+            if (SendHex.Checked)
+            {
+                ApplySendMode(true);
+            }
+        }
+
+        private void SendASCII_CheckedChanged(object sender, EventArgs e)
+        {
+            if (_changingMode) return;
+            if (SendASCII.Checked)
+            {
+                ApplySendMode(false);
+            }
+        }
+
+        /// <summary>
+        /// 应用发送模式并转换文本框内容
+        /// </summary>
+        private void ApplySendMode(bool toHex)
+        {
+            _changingMode = true;
+            try
+            {
+                string original = sendText.Text;
+                if (string.IsNullOrEmpty(original))
+                {
+                    _sendHexMode = toHex;
+                    SyncSendModeButtons();
+                    return;
+                }
+
+                if (toHex)
+                {
+                    // ASCII -> HEX
+                    try
+                    {
+                        string hex = ConversionUtils.ConvertToHex(original);
+                        sendText.Text = hex;
+                        _sendHexMode = true;
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("转换为 HEX 失败：\r\n" + ex.Message, "转换错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        SendASCII.Checked = true;
+                        _sendHexMode = false;
+                    }
+                }
+                else
+                {
+                    // HEX -> ASCII
+                    string compact = original.Replace(" ", "");
+                    if (compact.Length == 0)
+                    {
+                        sendText.Clear();
+                        _sendHexMode = false;
+                        SyncSendModeButtons();
+                        return;
+                    }
+
+                    try
+                    {
+                        string ascii = ConversionUtils.ConvertToAscii(compact);
+                        sendText.Text = ascii;
+                        _sendHexMode = false;
+                    }
+                    catch (Exception ex)
+                    {
+                        MessageBox.Show("转换为 ASCII 失败：\r\n" + ex.Message, "转换错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        SendHex.Checked = true;
+                        _sendHexMode = true;
+                    }
+                }
+
+                SyncSendModeButtons();
+            }
+            finally
+            {
+                _changingMode = false;
+            }
+        }
+
+        private void SyncSendModeButtons()
+        {
+            if (_sendHexMode)
+            {
+                if (!SendHex.Checked) SendHex.Checked = true;
+                if (SendASCII.Checked) SendASCII.Checked = false;
+            }
+            else
+            {
+                if (!SendASCII.Checked) SendASCII.Checked = true;
+                if (SendHex.Checked) SendHex.Checked = false;
+            }
+        }
+
+        private void ReceiveHex_CheckedChanged(object sender, EventArgs e)
+        {
+            if (ReceiveHex.Checked)
+            {
+                _receiveHexMode = true;
+                RecieveASCII.Checked = false;
+            }
+        }
+
+        private void RecieveASCII_CheckedChanged(object sender, EventArgs e)
+        {
+            if (RecieveASCII.Checked)
+            {
+                _receiveHexMode = false;
+                ReceiveHex.Checked = false;
+            }
+        }
+
+        private void checkBoxLoop_CheckedChanged(object sender, EventArgs e)
+        {
+            textBoxLoopCycle.Enabled = checkBox8.Checked;
+            if (!checkBox8.Checked) StopLoopIfNeeded();
+        }
+        #endregion
+
+        #region 日志与工具
+        private void AppendSendLog(string content)
+        {
+            string ts = DateTime.Now.ToString("[yyyy-MM-dd HH:mm:ss.fff]");
+            AppendLog(ts + " # 发送", Color.Green);
+            AppendLog(content, Color.Green);
+        }
+
+        private void AppendLog(string text, Color? color = null)
+        {
+            reciveText.SelectionColor = color ?? reciveText.ForeColor;
+            reciveText.AppendText(text + Environment.NewLine);
+            reciveText.SelectionColor = reciveText.ForeColor;
+            reciveText.ScrollToCaret();
+        }
+
+        private void ValidateHexString(string hex)
+        {
+            if (hex.Length % 2 != 0) throw new FormatException("HEX 长度必须为偶数");
+            for (int i = 0; i < hex.Length; i++)
+            {
+                char c = hex[i];
+                bool ok = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F');
+                if (!ok) throw new FormatException("存在非法 HEX 字符: " + c);
+            }
+        }
+
+        private string BytesToHex(byte[] data)
+        {
+            if (data == null || data.Length == 0) return string.Empty;
+            StringBuilder sb = new StringBuilder();
+            for (int i = 0; i < data.Length; i++)
+            {
+                if (i > 0) sb.Append(' ');
+                sb.Append(data[i].ToString("X2"));
+            }
+            return sb.ToString();
+        }
+        #endregion
+    }
+}

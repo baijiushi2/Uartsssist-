@@ -1,0 +1,198 @@
+﻿using System;
+using System.IO.Ports;
+using System.Windows.Forms;
+using Uart_Assist.Core.Models;
+using Uart_Assist.Core.Services;
+
+namespace Uart_Assist.UI.Controls
+{
+    /// <summary>
+    /// 精简串口控制器：不使用事件，直接封装 SerialPortService。
+    /// 负责：打开/关闭/发送/循环发送/读可用数据。
+    /// 不负责：UI显示及数据格式转换。
+    /// </summary>
+    internal class SerialPortController
+    {
+        private readonly SerialPortService _serialPortService; // 底层服务
+        private SerialPortConfig _config;                      // 当前配置
+        private Timer _loopTimer;                              // 循环发送计时器
+        private bool _isLoopSending;                           // 循环发送状态
+        private string _loopText;                              // 循环发送内容
+
+        /// <summary>
+        /// 构造：初始化默认配置与计时器
+        /// </summary>
+        public SerialPortController()
+        {
+            _serialPortService = new SerialPortService();
+            _config = new SerialPortConfig();
+            InitializeTimer();
+        }
+
+        /// <summary>
+        /// 串口是否已打开
+        /// </summary>
+        public bool IsOpen => _serialPortService.IsOpen;
+
+        /// <summary>
+        /// 当前串口配置（内部）
+        /// </summary>
+        internal SerialPortConfig Config
+        {
+            get => _config;
+            set
+            {
+                if (value == null) throw new ArgumentNullException(nameof(value));
+                _config = value;
+                _serialPortService.Initialize(_config);
+            }
+        }
+
+        /// <summary>
+        /// 是否正在循环发送
+        /// </summary>
+        public bool IsLoopSending => _isLoopSending;
+
+        /// <summary>
+        /// 系统可用串口名列表
+        /// </summary>
+        public string[] AvailablePorts => SerialPort.GetPortNames();
+
+        /// <summary>
+        /// 初始化循环发送计时器
+        /// </summary>
+        private void InitializeTimer()
+        {
+            _loopTimer = new Timer();
+            _loopTimer.Tick += (s, e) =>
+            {
+                if (!_isLoopSending) return;
+                if (string.IsNullOrEmpty(_loopText)) return;
+                try { SendText(_loopText); } catch { StopLoopSend(); }
+            };
+        }
+
+        /// <summary>
+        /// 初始化配置（重新建立底层串口）
+        /// </summary>
+        internal void InitializePort(SerialPortConfig config) => Config = config;
+
+        /// <summary>
+        /// 打开串口
+        /// </summary>
+        public void OpenPort()
+        {
+            if (_config == null) throw new InvalidOperationException("请先配置串口参数");
+            _serialPortService.Open();
+        }
+
+        /// <summary>
+        /// 关闭串口（自动停止循环发送）
+        /// </summary>
+        public void ClosePort()
+        {
+            if (_isLoopSending) StopLoopSend();
+            _serialPortService.Close();
+        }
+
+        /// <summary>
+        /// 发送文本（是否按 HEX 解释由 Config.IsHexMode 控制）
+        /// </summary>
+        public void SendText(string text)
+        {
+            if (string.IsNullOrEmpty(text)) return;
+            string toSend = text;
+            if (_config.IsHexMode)
+            {
+                toSend = text.Replace(" ", "").ToUpper();
+                ValidateHexString(toSend);
+            }
+            _serialPortService.Send(toSend);
+        }
+
+        /// <summary>
+        /// 发送字节数组
+        /// </summary>
+        public void SendBytes(byte[] data)
+        {
+            if (data == null || data.Length == 0) return;
+            _serialPortService.Send(data);
+        }
+
+        /// <summary>
+        /// 开始循环发送
+        /// </summary>
+        public void StartLoopSend(string text, int interval)
+        {
+            if (string.IsNullOrEmpty(text)) throw new ArgumentException("发送内容不能为空", nameof(text));
+            if (interval <= 0) throw new ArgumentException("发送间隔必须大于0", nameof(interval));
+            _loopText = text;
+            _config.LoopSendEnabled = true;
+            _config.LoopInterval = interval;
+            _loopTimer.Interval = interval;
+            _isLoopSending = true;
+            _loopTimer.Start();
+            SendText(text); // 首次立即发送
+        }
+
+        /// <summary>
+        /// 停止循环发送
+        /// </summary>
+        public void StopLoopSend()
+        {
+            _loopTimer.Stop();
+            _isLoopSending = false;
+            _config.LoopSendEnabled = false;
+        }
+
+        /// <summary>
+        /// 切换循环发送
+        /// </summary>
+        public void ToggleLoopSend(string text, int interval)
+        {
+            if (_isLoopSending) StopLoopSend(); else StartLoopSend(text, interval);
+        }
+
+        /// <summary>
+        /// 更新串口基础配置（若已打开会先关闭再重开）
+        /// </summary>
+        public void UpdatePortConfig(string portName, int baudRate, Parity parity,
+            int dataBits, StopBits stopBits, Handshake handshake)
+        {
+            bool wasOpen = IsOpen;
+            if (wasOpen) ClosePort();
+            _config.PortName = portName;
+            _config.BaudRate = baudRate;
+            _config.Parity = parity;
+            _config.DataBits = dataBits;
+            _config.StopBits = stopBits;
+            _config.Handshake = handshake;
+            _serialPortService.Initialize(_config);
+            if (wasOpen) OpenPort();
+        }
+
+        /// <summary>
+        /// 设置是否 Hex 模式（影响 SendText 行为）
+        /// </summary>
+        public void SetDataMode(bool isHexMode) => _config.IsHexMode = isHexMode;
+
+        /// <summary>
+        /// 读取当前缓冲区所有可用数据（无数据返回空数组）
+        /// </summary>
+        public byte[] ReadAvailable() => _serialPortService.ReadExisting();
+
+        /// <summary>
+        /// 验证十六进制字符串（必须偶数长度且仅含 0-9 A-F）
+        /// </summary>
+        private void ValidateHexString(string hex)
+        {
+            if (hex.Length % 2 != 0) throw new FormatException("HEX长度必须为偶数");
+            for (int i = 0; i < hex.Length; i++)
+            {
+                char c = hex[i];
+                bool isHexChar = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F');
+                if (!isHexChar) throw new FormatException("包含非法HEX字符");
+            }
+        }
+    }
+}
